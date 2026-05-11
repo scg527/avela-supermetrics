@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avela Health — Paid Media Dashboard | May 2026 MTD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e8e7e2;
+    --text: #1a1a1a;
+    --text-muted: #6b6b6b;
+    --text-faint: #9a9a9a;
+    --google-blue: #1a5fb4;
+    --google-bg: #e8f0fe;
+    --meta-orange: #8b3a1c;
+    --meta-bg: #fce8dc;
+    --hs-green: #2d6a4f;
+    --hs-bg: #d8f3dc;
+    --nj-purple: #7F77DD;
+    --nj-bg: #eeedfb;
+    --pa-orange: #D85A30;
+    --pa-bg: #fde8df;
+    --sc-teal: #1a7a6b;
+    --sc-bg: #d4f0eb;
+    --amber: #f0d080;
+    --amber-bg: #fff8e6;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); font-size:14px; line-height:1.5; }
+  code, .mono { font-family:'DM Mono',monospace; }
+
+  /* HEADER */
+  .header {
+    position:sticky; top:0; z-index:100;
+    background:var(--surface); border-bottom:1px solid var(--border);
+    height:60px; display:flex; align-items:center; padding:0 24px;
+    gap:16px; box-shadow:0 1px 4px rgba(0,0,0,0.06);
+  }
+  .header-logo { font-size:17px; font-weight:700; letter-spacing:-0.3px; }
+  .header-logo span { color:var(--google-blue); }
+  .mtd-badge {
+    background:var(--amber-bg); color:#8a6f10; border:1px solid var(--amber);
+    border-radius:6px; padding:2px 10px; font-size:12px; font-weight:600; letter-spacing:0.2px;
+  }
+  .header-right { margin-left:auto; color:var(--text-muted); font-size:12px; }
+
+  /* REGION FILTER */
+  .region-bar {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:10px 24px; display:flex; align-items:center; gap:8px;
+  }
+  .region-label { font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-right:4px; }
+  .region-btn {
+    border:1.5px solid var(--border); background:var(--bg); color:var(--text-muted);
+    border-radius:20px; padding:4px 14px; font-size:13px; font-weight:500; cursor:pointer;
+    font-family:'DM Sans',sans-serif; transition:all 0.15s;
+  }
+  .region-btn:hover { border-color:#aaa; color:var(--text); }
+  .region-btn.active { background:var(--text); color:#fff; border-color:var(--text); }
+  .region-btn.active.nj { background:var(--nj-purple); border-color:var(--nj-purple); }
+  .region-btn.active.pa { background:var(--pa-orange); border-color:var(--pa-orange); }
+
+  /* TABS */
+  .tabs-nav {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:0 24px; display:flex; gap:0;
+  }
+  .tab-btn {
+    border:none; background:none; padding:14px 20px;
+    font-family:'DM Sans',sans-serif; font-size:13.5px; font-weight:500;
+    color:var(--text-muted); cursor:pointer; border-bottom:2.5px solid transparent;
+    transition:all 0.15s; margin-bottom:-1px;
+  }
+  .tab-btn:hover { color:var(--text); }
+  .tab-btn.active { color:var(--google-blue); border-bottom-color:var(--google-blue); font-weight:600; }
+
+  /* MAIN */
+  .main { padding:24px; max-width:1400px; margin:0 auto; }
+  .tab-panel { display:none; }
+  .tab-panel.active { display:block; }
+
+  /* KPI GRID */
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:20px; }
+  .kpi-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow);
+  }
+  .kpi-label { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px; }
+  .kpi-value { font-size:26px; font-weight:700; letter-spacing:-0.5px; line-height:1; }
+  .kpi-sub { font-size:11px; color:var(--text-muted); margin-top:4px; }
+  .kpi-card.hs { border-top:3px solid var(--hs-green); }
+  .kpi-card.google { border-top:3px solid var(--google-blue); }
+  .kpi-card.meta { border-top:3px solid var(--meta-orange); }
+  .kpi-card.blended { border-top:3px solid var(--amber); }
+
+  /* CHANNEL SPLIT */
+  .channel-cards { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px; }
+  .channel-card {
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; box-shadow:var(--shadow);
+  }
+  .channel-header { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+  .channel-badge {
+    border-radius:6px; padding:3px 10px; font-size:11px; font-weight:700; letter-spacing:0.3px;
+  }
+  .google-badge { background:var(--google-bg); color:var(--google-blue); }
+  .meta-badge { background:var(--meta-bg); color:var(--meta-orange); }
+  .channel-metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .ch-metric { }
+  .ch-metric-label { font-size:10px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.3px; }
+  .ch-metric-value { font-size:16px; font-weight:700; margin-top:2px; }
+
+  /* PACE BAR */
+  .pace-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); margin-bottom:20px; }
+  .pace-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .pace-title { font-size:13px; font-weight:600; }
+  .pace-pct { font-size:13px; font-weight:700; color:var(--google-blue); }
+  .pace-bar-bg { background:var(--bg); border-radius:6px; height:10px; overflow:hidden; }
+  .pace-bar-fill { height:100%; border-radius:6px; background:linear-gradient(90deg,var(--google-blue),#4a90d9); transition:width 0.8s ease; }
+  .pace-meta { display:flex; justify-content:space-between; margin-top:6px; font-size:11px; color:var(--text-muted); }
+
+  /* CHARTS */
+  .charts-grid { display:grid; grid-template-columns:2fr 1fr; gap:16px; margin-bottom:20px; }
+  .chart-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); }
+  .chart-title { font-size:13px; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+  .chart-canvas-wrap { position:relative; }
+
+  /* TABLES */
+  .table-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); margin-bottom:20px; }
+  .table-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .table-title { font-size:13px; font-weight:600; }
+  .table-wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th {
+    padding:10px 14px; text-align:left; font-size:11px; font-weight:600;
+    color:var(--text-muted); text-transform:uppercase; letter-spacing:0.4px;
+    background:var(--bg); border-bottom:1px solid var(--border); white-space:nowrap;
+    cursor:pointer; user-select:none;
+  }
+  th:hover { color:var(--text); }
+  th .sort-arrow { margin-left:4px; opacity:0.4; }
+  th.sorted .sort-arrow { opacity:1; color:var(--google-blue); }
+  td { padding:9px 14px; border-bottom:1px solid var(--border); vertical-align:middle; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:#fafaf8; }
+  .source-badge { border-radius:5px; padding:2px 8px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .status-badge { border-radius:5px; padding:2px 8px; font-size:11px; font-weight:600; }
+  .status-Added { background:#e8f5e9; color:#2e7d32; }
+  .status-None { background:#f5f5f5; color:#555; }
+  .status-Excluded { background:#fce4ec; color:#b71c1c; }
+
+  /* SEARCH & FILTERS */
+  .filter-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .search-input {
+    border:1.5px solid var(--border); border-radius:8px; padding:6px 12px;
+    font-family:'DM Sans',sans-serif; font-size:13px; background:var(--bg);
+    color:var(--text); outline:none; width:240px;
+  }
+  .search-input:focus { border-color:#aaa; background:#fff; }
+  select.filter-select {
+    border:1.5px solid var(--border); border-radius:8px; padding:6px 10px;
+    font-family:'DM Sans',sans-serif; font-size:13px; background:var(--bg);
+    color:var(--text); outline:none; cursor:pointer;
+  }
+  .conv-toggle { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); }
+  .toggle { width:32px; height:18px; background:#ccc; border-radius:9px; position:relative; cursor:pointer; transition:background 0.2s; }
+  .toggle.on { background:var(--google-blue); }
+  .toggle::after { content:''; position:absolute; top:2px; left:2px; width:14px; height:14px; background:#fff; border-radius:50%; transition:left 0.2s; }
+  .toggle.on::after { left:16px; }
+
+  /* HIGHLIGHT */
+  mark { background:var(--amber); color:var(--text); border-radius:2px; padding:0 1px; }
+
+  /* REGION ROW COLORS */
+  .row-nj td { border-left:3px solid var(--nj-purple); }
+  .row-pa td { border-left:3px solid var(--pa-orange); }
+  .row-sc td { border-left:3px solid var(--sc-teal); }
+
+  /* SECTION LABEL */
+  .section-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); margin-bottom:10px; margin-top:4px; }
+
+  /* ENGAGEMENT */
+  .eng-kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+
+  /* TOOLTIP chip */
+  .chip { display:inline-block; border-radius:5px; padding:2px 8px; font-size:11px; font-weight:600; }
+
+  /* RESPONSIVE */
+  @media (max-width:768px) {
+    .charts-grid { grid-template-columns:1fr; }
+    .channel-cards { grid-template-columns:1fr; }
+    .kpi-grid { grid-template-columns:repeat(2,1fr); }
+  }
+  .empty-state { padding:40px; text-align:center; color:var(--text-muted); font-size:13px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-logo">Avela <span>Health</span></div>
+  <span class="mtd-badge">MTD May 2026</span>
+  <span style="color:var(--text-muted);font-size:12px;">May 1 – 11, 2026</span>
+  <div class="header-right">Updated: May 11, 2026 · All data via Supermetrics</div>
+</header>
+
+<!-- REGION FILTER -->
+<div class="region-bar">
+  <span class="region-label">Region</span>
+  <button class="region-btn active" onclick="setRegion('all',this)">All</button>
+  <button class="region-btn nj" onclick="setRegion('nj',this)">New Jersey</button>
+  <button class="region-btn pa" onclick="setRegion('pa',this)">Pennsylvania</button>
+</div>
+
+<!-- TABS -->
+<nav class="tabs-nav">
+  <button class="tab-btn active" onclick="showTab('overview',this)">Overview</button>
+  <button class="tab-btn" onclick="showTab('campaigns',this)">Campaigns</button>
+  <button class="tab-btn" onclick="showTab('keywords',this)">Keywords</button>
+  <button class="tab-btn" onclick="showTab('searchterms',this)">Search Terms</button>
+  <button class="tab-btn" onclick="showTab('engagement',this)">Engagement</button>
+</nav>
+
+<main class="main">
+
+<!-- ==================== OVERVIEW ==================== -->
+<div id="tab-overview" class="tab-panel active">
+
+  <!-- HubSpot KPIs -->
+  <div class="section-label">HubSpot Pipeline</div>
+  <div class="kpi-grid" id="hs-kpi-grid">
+    <div class="kpi-card hs">
+      <div class="kpi-label">Customers (MTD)</div>
+      <div class="kpi-value" id="hs-customers">24</div>
+      <div class="kpi-sub">Lifecycle stage changed</div>
+    </div>
+    <div class="kpi-card hs">
+      <div class="kpi-label">Cost per Customer</div>
+      <div class="kpi-value" id="hs-cpc-val">$657</div>
+      <div class="kpi-sub">Total spend ÷ customers</div>
+    </div>
+    <div class="kpi-card blended">
+      <div class="kpi-label">Blended CPA</div>
+      <div class="kpi-value" id="blended-cpa">$53</div>
+      <div class="kpi-sub" id="blended-cpa-sub">17 Google conv. + 281 Meta leads</div>
+    </div>
+    <div class="kpi-card" style="border-top:3px solid var(--text-muted)">
+      <div class="kpi-label">Total Spend</div>
+      <div class="kpi-value" id="total-spend">$15,590</div>
+      <div class="kpi-sub" id="spend-breakdown">Google $7,802 · Meta $7,788</div>
+    </div>
+  </div>
+
+  <!-- Monthly Pace -->
+  <div class="pace-card">
+    <div class="pace-header">
+      <span class="pace-title">Monthly Spend Pace</span>
+      <span class="pace-pct" id="pace-pct-label">35.5% of month elapsed</span>
+    </div>
+    <div class="pace-bar-bg"><div class="pace-bar-fill" id="pace-bar" style="width:35.5%"></div></div>
+    <div class="pace-meta">
+      <span id="pace-spent-label">$15,590 spent</span>
+      <span>~$43,916 projected</span>
+      <span>May has 31 days</span>
+    </div>
+  </div>
+
+  <!-- Top KPIs -->
+  <div class="section-label">Performance Totals</div>
+  <div class="kpi-grid">
+    <div class="kpi-card google">
+      <div class="kpi-label">Google Impressions</div>
+      <div class="kpi-value" id="gg-impr">11,674</div>
+      <div class="kpi-sub" id="gg-ctr">CTR 4.10%</div>
+    </div>
+    <div class="kpi-card google">
+      <div class="kpi-label">Google Clicks</div>
+      <div class="kpi-value" id="gg-clicks">479</div>
+      <div class="kpi-sub" id="gg-cpc-sub">Avg CPC $16.29</div>
+    </div>
+    <div class="kpi-card google">
+      <div class="kpi-label">Google Conversions</div>
+      <div class="kpi-value" id="gg-conv">17</div>
+      <div class="kpi-sub" id="gg-cpa-sub">CPA $458.94</div>
+    </div>
+    <div class="kpi-card meta">
+      <div class="kpi-label">Meta Impressions</div>
+      <div class="kpi-value" id="meta-impr">371,458</div>
+      <div class="kpi-sub" id="meta-ctr">CTR 1.90%</div>
+    </div>
+    <div class="kpi-card meta">
+      <div class="kpi-label">Meta Clicks</div>
+      <div class="kpi-value" id="meta-clicks">7,044</div>
+      <div class="kpi-sub" id="meta-cpc-sub">Avg CPC $1.11</div>
+    </div>
+    <div class="kpi-card meta">
+      <div class="kpi-label">Meta Leads</div>
+      <div class="kpi-value" id="meta-leads">281</div>
+      <div class="kpi-sub" id="meta-cpl-sub">CPL $27.71</div>
+    </div>
+    <div class="kpi-card" style="border-top:3px solid #555">
+      <div class="kpi-label">Sessions (GA)</div>
+      <div class="kpi-value">1,825</div>
+      <div class="kpi-sub">1,515 users</div>
+    </div>
+    <div class="kpi-card" style="border-top:3px solid #555">
+      <div class="kpi-label">Bounce Rate</div>
+      <div class="kpi-value">61.2%</div>
+      <div class="kpi-sub">Avg session 2m 2s</div>
+    </div>
+  </div>
+
+  <!-- Channel Split Cards -->
+  <div class="section-label">Channel Breakdown</div>
+  <div class="channel-cards">
+    <div class="channel-card">
+      <div class="channel-header"><span class="channel-badge google-badge">Google</span><span style="font-size:12px;color:var(--text-muted)">Search + YouTube</span></div>
+      <div class="channel-metrics">
+        <div class="ch-metric"><div class="ch-metric-label">Spend</div><div class="ch-metric-value" id="ch-gg-spend">$7,802</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">Conv.</div><div class="ch-metric-value">17</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">CPA</div><div class="ch-metric-value">$458.94</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">Impressions</div><div class="ch-metric-value" id="ch-gg-impr">11,674</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">Clicks</div><div class="ch-metric-value">479</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">CTR</div><div class="ch-metric-value">4.10%</div></div>
+      </div>
+    </div>
+    <div class="channel-card">
+      <div class="channel-header"><span class="channel-badge meta-badge">Meta</span><span style="font-size:12px;color:var(--text-muted)">Facebook + Instagram</span></div>
+      <div class="channel-metrics">
+        <div class="ch-metric"><div class="ch-metric-label">Spend</div><div class="ch-metric-value" id="ch-meta-spend">$7,788</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">Leads</div><div class="ch-metric-value">281</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">CPL</div><div class="ch-metric-value">$27.71</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">Impressions</div><div class="ch-metric-value" id="ch-meta-impr">371,458</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">Clicks</div><div class="ch-metric-value">7,044</div></div>
+        <div class="ch-metric"><div class="ch-metric-label">CTR</div><div class="ch-metric-value">1.90%</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">
+        Daily Blended Spend &amp; Conversions
+        <span style="font-size:11px;font-weight:400;color:var(--text-muted)">stacked spend · conversions line</span>
+      </div>
+      <div class="chart-canvas-wrap"><canvas id="dailyChart" height="200"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Spend by Region</div>
+      <div class="chart-canvas-wrap"><canvas id="regionPie" height="200"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Regional Table -->
+  <div class="section-label">Regional Breakdown</div>
+  <div class="table-card">
+    <div class="table-header"><span class="table-title">Google + Meta by Region</span></div>
+    <div class="table-wrap">
+      <table id="region-table">
+        <thead>
+          <tr>
+            <th>Region</th>
+            <th>Google Spend</th>
+            <th>Meta Spend</th>
+            <th>Total Spend</th>
+            <th>Google Conv.</th>
+            <th>Meta Leads</th>
+            <th>Google Clicks</th>
+            <th>Meta Clicks</th>
+          </tr>
+        </thead>
+        <tbody id="region-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ==================== CAMPAIGNS ==================== -->
+<div id="tab-campaigns" class="tab-panel">
+  <div class="table-card">
+    <div class="table-header">
+      <span class="table-title">All Campaigns — Google + Meta</span>
+      <div class="filter-row" style="margin-left:auto">
+        <input class="search-input" id="camp-search" placeholder="Search campaigns…" oninput="filterCampaigns()">
+        <select class="filter-select" id="camp-source-filter" onchange="filterCampaigns()">
+          <option value="">All Sources</option>
+          <option value="Google">Google</option>
+          <option value="Meta">Meta</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortTable('camp-tbody',0,this)">Campaign <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('camp-tbody',1,this)">Source <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('camp-tbody',2,this)" style="text-align:right">Impressions <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('camp-tbody',3,this)" style="text-align:right">Clicks <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('camp-tbody',4,this)" style="text-align:right">CTR <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('camp-tbody',5,this)" style="text-align:right">Spend <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('camp-tbody',6,this)" style="text-align:right">Conv./Leads <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('camp-tbody',7,this)" style="text-align:right">CPA/CPL <span class="sort-arrow">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="camp-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== KEYWORDS ==================== -->
+<div id="tab-keywords" class="tab-panel">
+  <div class="section-label">Google Ads — May 2026 MTD</div>
+  <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:16px">
+    <div class="kpi-card google"><div class="kpi-label">Top Campaign</div><div style="font-size:14px;font-weight:600;margin-top:4px">Autism_Search_Parents</div></div>
+    <div class="kpi-card google"><div class="kpi-label">Campaigns Active</div><div class="kpi-value">15</div></div>
+    <div class="kpi-card google"><div class="kpi-label">Total Clicks</div><div class="kpi-value">479</div></div>
+    <div class="kpi-card google"><div class="kpi-label">Total Spend</div><div class="kpi-value">$7,802</div></div>
+  </div>
+  <div class="chart-card" style="margin-bottom:16px">
+    <div class="chart-title">Spend by Campaign (Google)</div>
+    <div class="chart-canvas-wrap"><canvas id="campBarChart" height="280"></canvas></div>
+  </div>
+  <div class="table-card">
+    <div class="table-header">
+      <span class="table-title">Campaign Detail</span>
+      <input class="search-input" id="kw-search" placeholder="Search campaigns…" oninput="filterKeywords()" style="margin-left:auto">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortTable('kw-tbody',0,this)">Campaign <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('kw-tbody',1,this)" style="text-align:right">Impressions <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('kw-tbody',2,this)" style="text-align:right">Clicks <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('kw-tbody',3,this)" style="text-align:right">CTR <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('kw-tbody',4,this)" style="text-align:right">Spend <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('kw-tbody',5,this)" style="text-align:right">Conv. <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('kw-tbody',6,this)" style="text-align:right">CPA <span class="sort-arrow">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="kw-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== SEARCH TERMS ==================== -->
+<div id="tab-searchterms" class="tab-panel">
+
+  <!-- Dynamic KPI cards -->
+  <div class="kpi-grid" id="st-kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px">
+    <div class="kpi-card"><div class="kpi-label">Total Terms</div><div class="kpi-value" id="st-total">—</div></div>
+    <div class="kpi-card" style="border-top:3px solid #2e7d32"><div class="kpi-label">Added</div><div class="kpi-value" id="st-added" style="color:#2e7d32">—</div></div>
+    <div class="kpi-card" style="border-top:3px solid #aaa"><div class="kpi-label">Untracked (None)</div><div class="kpi-value" id="st-none" style="color:#555">—</div></div>
+    <div class="kpi-card" style="border-top:3px solid #b71c1c"><div class="kpi-label">Excluded</div><div class="kpi-value" id="st-excl" style="color:#b71c1c">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Converting Terms</div><div class="kpi-value" id="st-conv-terms">—</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Impressions</div><div class="kpi-value" id="st-impr">—</div></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header">
+      <span class="table-title">Search Terms Report</span>
+      <div class="filter-row" style="margin-left:auto;gap:8px">
+        <input class="search-input" id="st-search" placeholder="Search terms, keywords, campaigns…" oninput="filterSearchTerms()" style="width:280px">
+        <select class="filter-select" id="st-status-filter" onchange="filterSearchTerms()">
+          <option value="">All Statuses</option>
+          <option value="Added">Added</option>
+          <option value="None">Untracked</option>
+          <option value="Excluded">Excluded</option>
+        </select>
+        <select class="filter-select" id="st-camp-filter" onchange="filterSearchTerms()">
+          <option value="">All Campaigns</option>
+        </select>
+        <label class="conv-toggle">
+          <span>Conv. only</span>
+          <div class="toggle" id="conv-toggle" onclick="toggleConvOnly()"></div>
+        </label>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortTable('st-tbody',0,this)">Search Term <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',1,this)">Keyword <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',2,this)">Status <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',3,this)">Ad Group <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',4,this)">Campaign <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',5,this)" style="text-align:right">Impr. <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',6,this)" style="text-align:right">Clicks <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',7,this)" style="text-align:right">Cost <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',8,this)" style="text-align:right">CTR <span class="sort-arrow">↕</span></th>
+            <th onclick="sortTable('st-tbody',9,this)" style="text-align:right">Conv. <span class="sort-arrow">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="st-tbody"></tbody>
+      </table>
+    </div>
+    <div id="st-empty" class="empty-state" style="display:none">No search terms match the current filters.</div>
+  </div>
+</div>
+
+<!-- ==================== ENGAGEMENT ==================== -->
+<div id="tab-engagement" class="tab-panel">
+  <div class="section-label">Engagement &amp; Video Campaigns</div>
+  <div class="kpi-grid" id="eng-kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:16px">
+    <div class="kpi-card meta"><div class="kpi-label">Eng. Campaigns</div><div class="kpi-value" id="eng-count">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">Total Spend</div><div class="kpi-value" id="eng-spend">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">Total Impressions</div><div class="kpi-value" id="eng-impr">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">Blended CPM</div><div class="kpi-value" id="eng-cpm">—</div></div>
+    <div class="kpi-card meta"><div class="kpi-label">Total Clicks</div><div class="kpi-value" id="eng-clicks">—</div></div>
+  </div>
+  <div class="chart-card" style="margin-bottom:16px">
+    <div class="chart-title">Engagement Campaign — Impressions vs Spend</div>
+    <canvas id="engChart" height="220"></canvas>
+  </div>
+  <div class="table-card">
+    <div class="table-header"><span class="table-title">Engagement / PPE / YouTube Campaigns</span></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th>Source</th>
+            <th style="text-align:right">Impressions</th>
+            <th style="text-align:right">Clicks</th>
+            <th style="text-align:right">Spend</th>
+            <th style="text-align:right">CPM</th>
+            <th style="text-align:right">CTR</th>
+          </tr>
+        </thead>
+        <tbody id="eng-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const DATA = {
+  gg: {
+    totals: { impressions:11674, clicks:479, cost:7801.9826, ctr:0.041, avg_cpc:16.2881, conversions:17, cpa:458.9402 },
+    campaigns: [
+      {name:"Autism_Search_Parents_NJ_PA [4.16.26]",impr:3174,clicks:131,cost:2141.2313,ctr:0.0413,conv:8},
+      {name:"YouTube_Shorts_NJ [5.7.26]",impr:2099,clicks:1,cost:14.9464,ctr:0.0005,conv:0},
+      {name:"Autism_Search_NJ_PA_IBX [4.29.26]",impr:1856,clicks:66,cost:631.2242,ctr:0.0356,conv:1},
+      {name:"NJ_Search_Broad_Phrase [5.8.26]",impr:1339,clicks:72,cost:1229.3911,ctr:0.0538,conv:1},
+      {name:"NJ_Autism_Search_Exact [5.6.26]",impr:874,clicks:54,cost:737.0024,ctr:0.0618,conv:1},
+      {name:"PA_IBX_Search_Broad_Phrase [5.8.26]",impr:707,clicks:37,cost:591.3374,ctr:0.0523,conv:1},
+      {name:"Neuropsych_Search_NJ [5.7.26]",impr:481,clicks:25,cost:434.7597,ctr:0.052,conv:0},
+      {name:"Autism_Search_Exact_PA [5.1.26]",impr:375,clicks:27,cost:1025.6023,ctr:0.072,conv:2},
+      {name:"Autism_Search_PA_IBX [5.6.26]",impr:301,clicks:25,cost:420.5772,ctr:0.0831,conv:0},
+      {name:"Avela_Competitive_Search [5.8.26]",impr:160,clicks:8,cost:78.6638,ctr:0.05,conv:0},
+      {name:"Avela_Brand_Search [4.2.26]",impr:140,clicks:26,cost:122.9668,ctr:0.1857,conv:1},
+      {name:"Autism_Search_Phrase_NJ_PA [5.1.26]",impr:108,clicks:4,cost:244.59,ctr:0.037,conv:2},
+      {name:"Pediatric_Search_NJ [5.7.26]",impr:44,clicks:0,cost:0,ctr:0,conv:0},
+      {name:"Autism_General_NJ_PA [5.11.26]",impr:12,clicks:3,cost:129.69,ctr:0.25,conv:0},
+      {name:"Autism_Search_Exact_NJ [5.6.26]",impr:4,clicks:0,cost:0,ctr:0,conv:0}
+    ],
+    region: [
+      {region:"New Jersey",cost:4572.8872,conv:6,clicks:292,impr:7797},
+      {region:"Pennsylvania",cost:3229.0953,conv:11,clicks:187,impr:3873}
+    ],
+    daily: [
+      {date:"2026-05-01",cost:321.8254,conv:3},{date:"2026-05-02",cost:325.84,conv:1},
+      {date:"2026-05-03",cost:469.2504,conv:3},{date:"2026-05-04",cost:1188.9042,conv:3},
+      {date:"2026-05-05",cost:926.228,conv:1},{date:"2026-05-06",cost:419.0512,conv:2},
+      {date:"2026-05-07",cost:825.1259,conv:0},{date:"2026-05-08",cost:1271.1057,conv:1},
+      {date:"2026-05-09",cost:886.93,conv:2},{date:"2026-05-10",cost:613.3031,conv:1},
+      {date:"2026-05-11",cost:554.4187,conv:0}
+    ]
+  },
+  meta: {
+    totals: { impressions:371458, clicks:7044, cost:7788.17, ctr:0.019, cpc:1.1056, leads:281 },
+    campaigns: [
+      {name:"Eval_Lead_Ads_PA_IBX / 4.30.26",impr:116909,clicks:981,cost:2452.64,ctr:0.0084,leads:65},
+      {name:"Eval_Lead_Ads_NJ / 5.6.26",impr:85738,clicks:876,cost:2252.62,ctr:0.0102,leads:73},
+      {name:"New_Eval_PDF_Lead_Ads / 4.28.26",impr:73854,clicks:1093,cost:1185.93,ctr:0.0148,leads:103},
+      {name:"IG_Engagement_NJ_PA / 4.9.26",impr:30819,clicks:704,cost:253.16,ctr:0.0228,leads:null},
+      {name:"Autism_Resources_PPE / 4.27.26",impr:23344,clicks:2498,cost:599.72,ctr:0.107,leads:null},
+      {name:"Eval_Lead_Ads_PA_IBX / 5.7.26",impr:19429,clicks:243,cost:608.96,ctr:0.0125,leads:7},
+      {name:"Waitlist_Lead_Ads_SC / 5.7.26",impr:16077,clicks:586,cost:274.76,ctr:0.0364,leads:22},
+      {name:"Eval_Lead_Ads_PA_IBX / 5.6.26",impr:5295,clicks:63,cost:160.44,ctr:0.0119,leads:11}
+    ],
+    region: [
+      {region:"New Jersey",impr:229647,clicks:3911,cost:4751.414,leads:160},
+      {region:"Pennsylvania",impr:125759,clicks:2548,cost:2762.8293,leads:99},
+      {region:"South Carolina",impr:16050,clicks:585,cost:274.3369,leads:22},
+      {region:"Delaware",impr:2,clicks:0,cost:0.06,leads:null}
+    ],
+    daily: [
+      {date:"2026-05-01",cost:466.58,leads:17},{date:"2026-05-02",cost:434.82,leads:17},
+      {date:"2026-05-03",cost:626.39,leads:17},{date:"2026-05-04",cost:562.45,leads:18},
+      {date:"2026-05-05",cost:754.22,leads:17},{date:"2026-05-06",cost:919.75,leads:39},
+      {date:"2026-05-07",cost:903.31,leads:32},{date:"2026-05-08",cost:892.22,leads:37},
+      {date:"2026-05-09",cost:921.19,leads:42},{date:"2026-05-10",cost:971.86,leads:32},
+      {date:"2026-05-11",cost:335.38,leads:13}
+    ]
+  },
+  ga: { sessions:1825, users:1515, bounceRate:0.6115, avgSessionDuration:122.2409 },
+  hs: { customers:24 },
+  searchTerms: [
+    ["autism evaluation near me","autism evaluation near me","Added","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",75,3,123.3,0.04,0],
+    ["avela health","avela health","Added","Avela [Exact]","Avela_Brand_Search [4.2.26]",64,11,54.0868,0.1719,1],
+    ["autism diagnosis near me","autism diagnosis near me","Added","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",33,1,4.57,0.0303,0],
+    ["autism test","autism diagnosis","Excluded","Autism_General","NJ_Autism_Search_Exact [5.6.26]",31,4,26.6645,0.129,0],
+    ["autism","autism diagnosis","Excluded","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",21,0,0,0,0],
+    ["autism testing near me","autism testing near me","Added","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",18,3,68.69,0.1667,1],
+    ["autism assessment","online autism evaluation","None","Virtual_Exact","Autism_Search_Exact_PA [5.1.26]",17,3,99.65,0.1765,1],
+    ["autism diagnosis","autism diagnosis","Added","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",17,0,0,0,0],
+    ["autism test","online autism evaluation","Excluded","Virtual_Exact","NJ_Autism_Search_Exact [5.6.26]",15,1,6.42,0.0667,0],
+    ["signs of autism","autism diagnosis","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",14,0,0,0,0],
+    ["autism assessment","autism assessments","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",13,1,16.79,0.0769,0],
+    ["autism evaluation","autism medical diagnosis","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",13,0,0,0,0],
+    ["autism assessment","online autism evaluation","None","Virtual_Exact","Autism_Search_NJ_PA_IBX [4.29.26]",12,2,17.36,0.1667,0],
+    ["autism spectrum quotient","online autism evaluation","None","Virtual_Phrase","Autism_Search_NJ_PA_IBX [4.29.26]",11,0,0,0,0],
+    ["autism evaluation","autism assessments","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",10,0,0,0,0],
+    ["autism symptoms","autism diagnosis online","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",10,0,0,0,0],
+    ["autism test","autism diagnosis","Excluded","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",10,0,0,0,0],
+    ["how to get diagnosed with autism","autism diagnosis","Excluded","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",10,0,0,0,0],
+    ["aq 10","online autism evaluation","Excluded","Virtual_Phrase","Autism_Search_NJ_PA_IBX [4.29.26]",9,1,9.97,0.1111,0],
+    ["audhd","autism medical diagnosis","Excluded","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",9,0,0,0,0],
+    ["autism diagnosis near me","autism assessments","None","Autism_Phrase","NJ_Search_Broad_Phrase [5.8.26]",9,0,0,0,0],
+    ["autism spectrum test","online autism evaluation","None","Virtual_Exact","NJ_Autism_Search_Exact [5.6.26]",9,2,32.76,0.2222,0],
+    ["autism test","autism diagnosis","Excluded","Autism_General","Autism_Search_PA_IBX [5.6.26]",9,1,4.98,0.1111,0],
+    ["autism test","online autism evaluation","Excluded","Virtual_Exact","Autism_Search_PA_IBX [5.6.26]",9,0,0,0,0],
+    ["autism","pediatric autism diagnosis","Excluded","Autism_Phrase","NJ_Search_Broad_Phrase [5.8.26]",8,0,0,0,0],
+    ["autism in girls","autism diagnosis","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",8,0,0,0,0],
+    ["autism questionnaire","online autism evaluation","None","Virtual_Exact","Autism_Search_Exact_PA [5.1.26]",7,3,33.91,0.4286,0],
+    ["autism specialist near me","autism diagnosis near me","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",7,0,0,0,0],
+    ["autism spectrum quotient","autism diagnosis online","None","Autism_Phrase","NJ_Search_Broad_Phrase [5.8.26]",7,0,0,0,0],
+    ["avela health reviews","avela health","None","Avela [Phrase]","Avela_Brand_Search [4.2.26]",7,1,4.99,0.1429,0],
+    ["does aetna cover autism testing for adults","autism diagnosis","Excluded","Autism_General","NJ_Autism_Search_Exact [5.6.26]",7,0,0,0,0],
+    ["signs of autism","autism diagnosis","None","Autism_General","NJ_Autism_Search_Exact [5.6.26]",7,1,8.3767,0.1429,0],
+    ["aba therapy","pediatric aba therapy","None","Pediatric_ABA_Phrase","Pediatric_Search_NJ [5.7.26]",6,0,0,0,0],
+    ["aq 10","at home autism assessment","Excluded","Virtual_Phrase","Autism_Search_NJ_PA_IBX [4.29.26]",6,0,0,0,0],
+    ["as you are autism","as you are autism","Added","Competitive [Exact]","Avela_Competitive_Search [5.8.26]",6,0,0,0,0],
+    ["autism assessment online","autism assessments","None","Autism_Phrase","NJ_Search_Broad_Phrase [5.8.26]",6,1,14.7,0.1667,0],
+    ["autism screening near me","autism evaluation near me","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",6,1,24.75,0.1667,0],
+    ["autism spectrum test","autism diagnosis online","None","Autism_Phrase","PA_IBX_Search_Broad_Phrase [5.8.26]",6,1,7.4,0.1667,0],
+    ["autism symptoms","autism diagnosis","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",6,0,0,0,0],
+    ["chop autism evaluation","autism medical diagnosis","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",6,0,0,0,0],
+    ["virtual autism evaluation","virtual autism evaluation","Added","Virtual_Exact","Autism_Search_Exact_PA [5.1.26]",6,1,69.92,0.1667,0],
+    ["avela health autism","autism assessments","None","Autism_Phrase","Autism_Search_Parents_NJ_PA [4.16.26]",4,2,49.87,0.5,1],
+    ["autism evaluation near me","autism evaluation near me","Added","Autism Diagnosis","Autism_General_NJ_PA [5.11.26]",4,3,129.69,0.75,0],
+    ["autism diagnosis","autism diagnosis","Added","Autism_General","NJ_Autism_Search_Exact [5.6.26]",4,1,22.7,0.25,0],
+    ["how to get diagnosed with autism as an adult","autism diagnosis","Excluded","Autism_General","NJ_Autism_Search_Exact [5.6.26]",4,1,24.9707,0.25,0],
+    ["parenting classes for autistic parents","pediatric autism evaluation","Excluded","Autism_Phrase","NJ_Search_Broad_Phrase [5.8.26]",3,2,19.5289,0.6667,0]
+  ]
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let currentRegion = 'all';
+let stConvOnly = false;
+let charts = {};
+
+// ============================================================
+// HELPERS
+// ============================================================
+const fmt$ = v => '$' + (v>=1000 ? (v/1000).toFixed(1)+'k' : v.toFixed(2));
+const fmtN = v => v>=1000000 ? (v/1000000).toFixed(1)+'M' : v>=1000 ? (v/1000).toFixed(1)+'k' : String(Math.round(v));
+const fmtPct = v => (v*100).toFixed(2)+'%';
+const fmtCPA = (cost,conv) => conv > 0 ? fmt$(cost/conv) : '—';
+
+function getRegionMultiplier() {
+  // Returns [ggSpend, ggConv, ggClicks, ggImpr, metaSpend, metaLeads, metaClicks, metaImpr]
+  if (currentRegion === 'all') {
+    return {
+      ggSpend: DATA.gg.totals.cost, ggConv: DATA.gg.totals.conversions,
+      ggClicks: DATA.gg.totals.clicks, ggImpr: DATA.gg.totals.impressions,
+      metaSpend: DATA.meta.totals.cost, metaLeads: DATA.meta.totals.leads,
+      metaClicks: DATA.meta.totals.clicks, metaImpr: DATA.meta.totals.impressions
+    };
+  }
+  const rk = currentRegion === 'nj' ? 'New Jersey' : 'Pennsylvania';
+  const ggR = DATA.gg.region.find(r=>r.region===rk)||{cost:0,conv:0,clicks:0,impr:0};
+  const mtR = DATA.meta.region.find(r=>r.region===rk)||{cost:0,leads:0,clicks:0,impr:0};
+  return {
+    ggSpend: ggR.cost, ggConv: ggR.conv, ggClicks: ggR.clicks, ggImpr: ggR.impr,
+    metaSpend: mtR.cost, metaLeads: mtR.leads||0, metaClicks: mtR.clicks, metaImpr: mtR.impr
+  };
+}
+
+// ============================================================
+// REGION FILTER
+// ============================================================
+function setRegion(r, btn) {
+  currentRegion = r;
+  document.querySelectorAll('.region-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateAll();
+}
+
+function updateAll() {
+  updateOverview();
+  updateCampaigns();
+  updateRegionTable();
+  rebuildDailyChart();
+  rebuildRegionPie();
+}
+
+// ============================================================
+// OVERVIEW
+// ============================================================
+function updateOverview() {
+  const d = getRegionMultiplier();
+  const totalSpend = d.ggSpend + d.metaSpend;
+  const customers = DATA.hs.customers;
+  const cpc = totalSpend / customers;
+  const blendedConv = d.ggConv + d.metaLeads;
+  const blendedCPA = blendedConv > 0 ? totalSpend / blendedConv : 0;
+  const daysElapsed = 11, daysTotal = 31;
+  const pct = (daysElapsed/daysTotal)*100;
+  const projected = (totalSpend / daysElapsed) * daysTotal;
+
+  document.getElementById('hs-customers').textContent = customers;
+  document.getElementById('hs-cpc-val').textContent = fmt$(cpc);
+  document.getElementById('blended-cpa').textContent = fmt$(blendedCPA);
+  document.getElementById('blended-cpa-sub').textContent = `${d.ggConv} Google conv. + ${d.metaLeads} Meta leads`;
+  document.getElementById('total-spend').textContent = fmt$(totalSpend);
+  document.getElementById('spend-breakdown').textContent = `Google ${fmt$(d.ggSpend)} · Meta ${fmt$(d.metaSpend)}`;
+
+  document.getElementById('pace-pct-label').textContent = pct.toFixed(1)+'% of month elapsed';
+  document.getElementById('pace-bar').style.width = pct+'%';
+  document.getElementById('pace-spent-label').textContent = fmt$(totalSpend)+' spent';
+
+  document.getElementById('gg-impr').textContent = fmtN(d.ggImpr);
+  document.getElementById('gg-clicks').textContent = fmtN(d.ggClicks);
+  document.getElementById('gg-conv').textContent = d.ggConv;
+  document.getElementById('gg-ctr').textContent = 'CTR '+(d.ggClicks&&d.ggImpr ? fmtPct(d.ggClicks/d.ggImpr) : '—');
+  document.getElementById('gg-cpc-sub').textContent = 'Avg CPC '+(d.ggClicks ? fmt$(d.ggSpend/d.ggClicks) : '—');
+  document.getElementById('gg-cpa-sub').textContent = 'CPA '+(d.ggConv ? fmt$(d.ggSpend/d.ggConv) : '—');
+
+  document.getElementById('meta-impr').textContent = fmtN(d.metaImpr);
+  document.getElementById('meta-clicks').textContent = fmtN(d.metaClicks);
+  document.getElementById('meta-leads').textContent = d.metaLeads;
+  document.getElementById('meta-ctr').textContent = 'CTR '+(d.metaClicks&&d.metaImpr ? fmtPct(d.metaClicks/d.metaImpr) : '—');
+  document.getElementById('meta-cpc-sub').textContent = 'Avg CPC '+(d.metaClicks ? fmt$(d.metaSpend/d.metaClicks) : '—');
+  document.getElementById('meta-cpl-sub').textContent = 'CPL '+(d.metaLeads ? fmt$(d.metaSpend/d.metaLeads) : '—');
+
+  document.getElementById('ch-gg-spend').textContent = fmt$(d.ggSpend);
+  document.getElementById('ch-gg-impr').textContent = fmtN(d.ggImpr);
+  document.getElementById('ch-meta-spend').textContent = fmt$(d.metaSpend);
+  document.getElementById('ch-meta-impr').textContent = fmtN(d.metaImpr);
+}
+
+// ============================================================
+// REGION TABLE
+// ============================================================
+function updateRegionTable() {
+  const tbody = document.getElementById('region-tbody');
+  const allRegions = ['New Jersey','Pennsylvania','South Carolina','Delaware'];
+  let rows = '';
+  for (const rname of allRegions) {
+    if (currentRegion === 'nj' && rname !== 'New Jersey') continue;
+    if (currentRegion === 'pa' && rname !== 'Pennsylvania') continue;
+    const ggR = DATA.gg.region.find(r=>r.region===rname)||{cost:0,conv:0,clicks:0,impr:0};
+    const mtR = DATA.meta.region.find(r=>r.region===rname)||{cost:0,leads:null,clicks:0,impr:0};
+    const cls = rname==='New Jersey'?'row-nj':rname==='Pennsylvania'?'row-pa':rname==='South Carolina'?'row-sc':'';
+    const regionBadge = rname==='New Jersey'?`<span style="background:var(--nj-bg);color:var(--nj-purple);padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700">${rname}</span>`:
+                        rname==='Pennsylvania'?`<span style="background:var(--pa-bg);color:var(--pa-orange);padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700">${rname}</span>`:
+                        `<span style="background:var(--sc-bg);color:var(--sc-teal);padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700">${rname}</span>`;
+    rows += `<tr class="${cls}">
+      <td>${regionBadge}</td>
+      <td style="text-align:right">${fmt$(ggR.cost)}</td>
+      <td style="text-align:right">${fmt$(mtR.cost)}</td>
+      <td style="text-align:right"><strong>${fmt$(ggR.cost+mtR.cost)}</strong></td>
+      <td style="text-align:right">${ggR.conv}</td>
+      <td style="text-align:right">${mtR.leads!=null?mtR.leads:'—'}</td>
+      <td style="text-align:right">${fmtN(ggR.clicks)}</td>
+      <td style="text-align:right">${fmtN(mtR.clicks)}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = rows;
+}
+
+// ============================================================
+// CAMPAIGNS TAB
+// ============================================================
+function updateCampaigns() {
+  const tbody = document.getElementById('camp-tbody');
+  const rows = [];
+  for (const c of DATA.gg.campaigns) {
+    // region filter - simple name heuristic
+    if (currentRegion === 'nj' && c.name.toLowerCase().includes('_pa') && !c.name.toLowerCase().includes('_nj')) continue;
+    if (currentRegion === 'pa' && c.name.toLowerCase().includes('_nj') && !c.name.toLowerCase().includes('_pa')) continue;
+    const cpa = c.conv > 0 ? fmt$(c.cost/c.conv) : '—';
+    rows.push(`<tr data-source="Google" data-name="${c.name.toLowerCase()}">
+      <td style="max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${c.name}">${c.name}</td>
+      <td><span class="source-badge google-badge">Google</span></td>
+      <td style="text-align:right">${fmtN(c.impr)}</td>
+      <td style="text-align:right">${c.clicks}</td>
+      <td style="text-align:right">${fmtPct(c.ctr)}</td>
+      <td style="text-align:right">${c.cost>0?fmt$(c.cost):'—'}</td>
+      <td style="text-align:right">${c.conv} <span style="font-size:10px;color:var(--text-muted)">conv.</span></td>
+      <td style="text-align:right">${cpa}</td>
+    </tr>`);
+  }
+  for (const c of DATA.meta.campaigns) {
+    if (currentRegion === 'nj' && !c.name.toLowerCase().includes('nj') && !c.name.toLowerCase().includes('engagement') && !c.name.toLowerCase().includes('ppe') && !c.name.toLowerCase().includes('pdf')) continue;
+    if (currentRegion === 'pa' && !c.name.toLowerCase().includes('pa') && !c.name.toLowerCase().includes('pdf') && !c.name.toLowerCase().includes('ppe')) continue;
+    const leads = c.leads != null ? c.leads : '—';
+    const cpl = c.leads ? fmt$(c.cost/c.leads) : '—';
+    rows.push(`<tr data-source="Meta" data-name="${c.name.toLowerCase()}">
+      <td style="max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${c.name}">${c.name}</td>
+      <td><span class="source-badge meta-badge">Meta</span></td>
+      <td style="text-align:right">${fmtN(c.impr)}</td>
+      <td style="text-align:right">${fmtN(c.clicks)}</td>
+      <td style="text-align:right">${fmtPct(c.ctr)}</td>
+      <td style="text-align:right">${fmt$(c.cost)}</td>
+      <td style="text-align:right">${leads} <span style="font-size:10px;color:var(--text-muted)">leads</span></td>
+      <td style="text-align:right">${cpl}</td>
+    </tr>`);
+  }
+  tbody.innerHTML = rows.join('');
+}
+
+function filterCampaigns() {
+  const q = document.getElementById('camp-search').value.toLowerCase();
+  const src = document.getElementById('camp-source-filter').value;
+  document.querySelectorAll('#camp-tbody tr').forEach(tr => {
+    const name = tr.dataset.name || '';
+    const source = tr.dataset.source || '';
+    const show = (!q || name.includes(q)) && (!src || source === src);
+    tr.style.display = show ? '' : 'none';
+  });
+}
+
+// ============================================================
+// KEYWORDS TAB
+// ============================================================
+function buildKeywordsTab() {
+  const tbody = document.getElementById('kw-tbody');
+  let rows = '';
+  for (const c of DATA.gg.campaigns) {
+    const cpa = c.conv > 0 ? fmt$(c.cost/c.conv) : '—';
+    rows += `<tr data-name="${c.name.toLowerCase()}">
+      <td title="${c.name}">${c.name}</td>
+      <td style="text-align:right">${fmtN(c.impr)}</td>
+      <td style="text-align:right">${c.clicks}</td>
+      <td style="text-align:right">${fmtPct(c.ctr)}</td>
+      <td style="text-align:right">${c.cost>0?fmt$(c.cost):'—'}</td>
+      <td style="text-align:right">${c.conv}</td>
+      <td style="text-align:right">${cpa}</td>
+    </tr>`;
+  }
+  tbody.innerHTML = rows;
+  buildCampBarChart();
+}
+
+function filterKeywords() {
+  const q = document.getElementById('kw-search').value.toLowerCase();
+  document.querySelectorAll('#kw-tbody tr').forEach(tr => {
+    tr.style.display = (!q || tr.dataset.name.includes(q)) ? '' : 'none';
+  });
+}
+
+// ============================================================
+// SEARCH TERMS TAB
+// ============================================================
+function buildSearchTermsTab() {
+  // Populate campaign filter
+  const sel = document.getElementById('st-camp-filter');
+  const camps = [...new Set(DATA.searchTerms.map(r=>r[4]))].sort();
+  camps.forEach(c => {
+    const o = document.createElement('option'); o.value = c; o.textContent = c;
+    sel.appendChild(o);
+  });
+  updateSTKPIs();
+  renderSearchTerms();
+}
+
+function updateSTKPIs() {
+  const terms = DATA.searchTerms;
+  document.getElementById('st-total').textContent = terms.length;
+  document.getElementById('st-added').textContent = terms.filter(r=>r[2]==='Added').length;
+  document.getElementById('st-none').textContent = terms.filter(r=>r[2]==='None').length;
+  document.getElementById('st-excl').textContent = terms.filter(r=>r[2]==='Excluded').length;
+  document.getElementById('st-conv-terms').textContent = terms.filter(r=>r[9]>0).length;
+  document.getElementById('st-impr').textContent = fmtN(terms.reduce((s,r)=>s+r[5],0));
+}
+
+function renderSearchTerms() {
+  const q = document.getElementById('st-search').value.toLowerCase();
+  const status = document.getElementById('st-status-filter').value;
+  const camp = document.getElementById('st-camp-filter').value;
+  let data = DATA.searchTerms;
+  if (status) data = data.filter(r=>r[2]===status);
+  if (camp) data = data.filter(r=>r[4]===camp);
+  if (stConvOnly) data = data.filter(r=>r[9]>0);
+  if (q) data = data.filter(r=>r[0].includes(q)||r[1].includes(q)||r[4].toLowerCase().includes(q));
+
+  const tbody = document.getElementById('st-tbody');
+  const empty = document.getElementById('st-empty');
+  if (!data.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+
+  function hl(text) {
+    if (!q) return text;
+    const re = new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')', 'gi');
+    return text.replace(re,'<mark>$1</mark>');
+  }
+
+  tbody.innerHTML = data.map(r => `<tr>
+    <td><strong>${hl(r[0])}</strong></td>
+    <td style="color:var(--text-muted)">${hl(r[1])}</td>
+    <td><span class="status-badge status-${r[2]}">${r[2]==='None'?'Untracked':r[2]}</span></td>
+    <td style="font-size:12px;color:var(--text-muted)">${r[3]}</td>
+    <td style="font-size:12px">${hl(r[4])}</td>
+    <td style="text-align:right">${r[5]}</td>
+    <td style="text-align:right">${r[6]}</td>
+    <td style="text-align:right">${r[7]>0?fmt$(r[7]):'—'}</td>
+    <td style="text-align:right">${fmtPct(r[8])}</td>
+    <td style="text-align:right">${r[9]>0?`<strong style="color:#2e7d32">${r[9]}</strong>`:'0'}</td>
+  </tr>`).join('');
+}
+
+function filterSearchTerms() { renderSearchTerms(); }
+
+function toggleConvOnly() {
+  stConvOnly = !stConvOnly;
+  document.getElementById('conv-toggle').classList.toggle('on', stConvOnly);
+  renderSearchTerms();
+}
+
+// ============================================================
+// ENGAGEMENT TAB
+// ============================================================
+function buildEngagementTab() {
+  const engKeywords = ['engagement','ppe','youtube','ig_engagement','shorts'];
+  const ggEng = DATA.gg.campaigns.filter(c => engKeywords.some(k=>c.name.toLowerCase().includes(k)));
+  const mtEng = DATA.meta.campaigns.filter(c => engKeywords.some(k=>c.name.toLowerCase().includes(k)));
+
+  let totalSpend=0, totalImpr=0, totalClicks=0;
+  const rows = [];
+
+  for (const c of ggEng) {
+    totalSpend+=c.cost; totalImpr+=c.impr; totalClicks+=c.clicks;
+    const cpm = c.impr > 0 ? fmt$(c.cost/c.impr*1000) : '—';
+    rows.push({name:c.name,source:'Google',impr:c.impr,clicks:c.clicks,cost:c.cost,ctr:c.ctr,cpm:c.impr>0?(c.cost/c.impr*1000):0});
+  }
+  for (const c of mtEng) {
+    totalSpend+=c.cost; totalImpr+=c.impr; totalClicks+=c.clicks;
+    const cpm = c.impr > 0 ? fmt$(c.cost/c.impr*1000) : '—';
+    rows.push({name:c.name,source:'Meta',impr:c.impr,clicks:c.clicks,cost:c.cost,ctr:c.ctr,cpm:c.impr>0?(c.cost/c.impr*1000):0});
+  }
+
+  document.getElementById('eng-count').textContent = rows.length;
+  document.getElementById('eng-spend').textContent = fmt$(totalSpend);
+  document.getElementById('eng-impr').textContent = fmtN(totalImpr);
+  document.getElementById('eng-cpm').textContent = totalImpr>0?fmt$(totalSpend/totalImpr*1000):'—';
+  document.getElementById('eng-clicks').textContent = fmtN(totalClicks);
+
+  const tbody = document.getElementById('eng-tbody');
+  tbody.innerHTML = rows.map(r=>`<tr>
+    <td title="${r.name}">${r.name}</td>
+    <td><span class="source-badge ${r.source==='Google'?'google-badge':'meta-badge'}">${r.source}</span></td>
+    <td style="text-align:right">${fmtN(r.impr)}</td>
+    <td style="text-align:right">${fmtN(r.clicks)}</td>
+    <td style="text-align:right">${fmt$(r.cost)}</td>
+    <td style="text-align:right">${r.cpm>0?fmt$(r.cpm):'—'}</td>
+    <td style="text-align:right">${fmtPct(r.ctr)}</td>
+  </tr>`).join('');
+
+  buildEngChart(rows);
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function rebuildDailyChart() {
+  const canvas = document.getElementById('dailyChart');
+  if (charts.daily) { charts.daily.destroy(); }
+  const labels = DATA.gg.daily.map(d=>d.date.slice(5));
+  const ggSpend = DATA.gg.daily.map(d=>d.cost);
+  const mtSpend = DATA.meta.daily.map(d=>d.cost);
+  const ggConv = DATA.gg.daily.map(d=>d.conv);
+  const mtLeads = DATA.meta.daily.map(d=>d.leads);
+  const blendedConv = ggConv.map((v,i)=>v+mtLeads[i]);
+
+  charts.daily = new Chart(canvas, {
+    data: {
+      labels,
+      datasets: [
+        { type:'bar', label:'Google Spend', data:ggSpend, backgroundColor:'rgba(26,95,180,0.75)', stack:'spend', order:2 },
+        { type:'bar', label:'Meta Spend', data:mtSpend, backgroundColor:'rgba(139,58,28,0.75)', stack:'spend', order:2 },
+        { type:'line', label:'Blended Conv.+Leads', data:blendedConv, borderColor:'#f0d080', backgroundColor:'rgba(240,208,128,0.15)', borderWidth:2.5, pointBackgroundColor:'#f0d080', pointRadius:4, yAxisID:'y1', order:1, tension:0.3 }
+      ]
+    },
+    options: {
+      responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{ legend:{ labels:{ font:{family:'DM Sans',size:11}, boxWidth:12 } } },
+      scales:{
+        x:{ grid:{color:'rgba(0,0,0,0.04)'}, ticks:{font:{family:'DM Mono',size:10}} },
+        y:{ stacked:true, ticks:{callback:v=>'$'+Math.round(v), font:{family:'DM Mono',size:10}}, grid:{color:'rgba(0,0,0,0.04)'} },
+        y1:{ position:'right', ticks:{font:{family:'DM Mono',size:10}}, grid:{display:false} }
+      }
+    }
+  });
+}
+
+function rebuildRegionPie() {
+  const canvas = document.getElementById('regionPie');
+  if (charts.pie) { charts.pie.destroy(); }
+  const ggNJ = 4572.89, ggPA = 3229.10;
+  const mtNJ = 4751.41, mtPA = 2762.83, mtSC = 274.34;
+  const totals = currentRegion==='nj' ? [ggNJ+mtNJ] :
+                 currentRegion==='pa' ? [ggPA+mtPA] :
+                 [ggNJ+mtNJ, ggPA+mtPA, mtSC];
+  const labels = currentRegion==='nj' ? ['New Jersey'] :
+                 currentRegion==='pa' ? ['Pennsylvania'] :
+                 ['New Jersey','Pennsylvania','South Carolina'];
+  const colors = ['#7F77DD','#D85A30','#1a7a6b'];
+  charts.pie = new Chart(canvas, {
+    type:'doughnut', data:{ labels, datasets:[{ data:totals, backgroundColor:colors.slice(0,labels.length), borderWidth:2, borderColor:'#fff' }] },
+    options:{ responsive:true, plugins:{ legend:{ labels:{ font:{family:'DM Sans',size:11}, boxWidth:12 } }, tooltip:{ callbacks:{ label: ctx => ` ${ctx.label}: $${ctx.raw.toFixed(0)}` } } }, cutout:'62%' }
+  });
+}
+
+function buildCampBarChart() {
+  if (charts.campBar) { charts.campBar.destroy(); }
+  const sorted = [...DATA.gg.campaigns].filter(c=>c.cost>0).sort((a,b)=>b.cost-a.cost).slice(0,12);
+  charts.campBar = new Chart(document.getElementById('campBarChart'), {
+    type:'bar',
+    data:{
+      labels: sorted.map(c=>c.name.replace(/ \[.*\]/,'')),
+      datasets:[{ label:'Spend', data:sorted.map(c=>c.cost), backgroundColor:'rgba(26,95,180,0.75)', borderRadius:4 },
+                { label:'Conv.', data:sorted.map(c=>c.conv), backgroundColor:'rgba(240,208,128,0.9)', borderRadius:4, yAxisID:'y1' }]
+    },
+    options:{
+      indexAxis:'y', responsive:true,
+      plugins:{ legend:{ labels:{ font:{family:'DM Sans',size:11}, boxWidth:10 } } },
+      scales:{
+        x:{ ticks:{callback:v=>'$'+Math.round(v),font:{family:'DM Mono',size:10}}, grid:{color:'rgba(0,0,0,0.04)'} },
+        y:{ ticks:{font:{family:'DM Sans',size:11}}, grid:{display:false} },
+        y1:{ position:'right', ticks:{font:{family:'DM Mono',size:10}}, grid:{display:false}, title:{display:true,text:'Conv.',font:{size:10}} }
+      }
+    }
+  });
+}
+
+function buildEngChart(rows) {
+  if (charts.eng) { charts.eng.destroy(); }
+  charts.eng = new Chart(document.getElementById('engChart'), {
+    type:'bar',
+    data:{
+      labels:rows.map(r=>r.name.replace(/ \/ .*/,'').replace(/ \[.*\]/,'')),
+      datasets:[
+        { label:'Impressions', data:rows.map(r=>r.impr), backgroundColor:'rgba(139,58,28,0.6)', borderRadius:4, yAxisID:'y' },
+        { label:'Spend ($)', data:rows.map(r=>r.cost), backgroundColor:'rgba(127,119,221,0.7)', borderRadius:4, yAxisID:'y1' }
+      ]
+    },
+    options:{
+      responsive:true, interaction:{mode:'index',intersect:false},
+      plugins:{ legend:{ labels:{ font:{family:'DM Sans',size:11}, boxWidth:12 } } },
+      scales:{
+        x:{ ticks:{font:{family:'DM Sans',size:11}}, grid:{display:false} },
+        y:{ ticks:{callback:v=>fmtN(v),font:{family:'DM Mono',size:10}}, grid:{color:'rgba(0,0,0,0.04)'} },
+        y1:{ position:'right', ticks:{callback:v=>'$'+Math.round(v),font:{family:'DM Mono',size:10}}, grid:{display:false} }
+      }
+    }
+  });
+}
+
+// ============================================================
+// SORTABLE TABLE
+// ============================================================
+const sortState = {};
+function sortTable(tbodyId, colIdx, th) {
+  const tbody = document.getElementById(tbodyId);
+  const rows = Array.from(tbody.querySelectorAll('tr'));
+  const key = tbodyId+'_'+colIdx;
+  sortState[key] = !sortState[key];
+  const asc = sortState[key];
+
+  // Update arrows
+  th.closest('thead').querySelectorAll('th').forEach(h=>{h.classList.remove('sorted'); h.querySelector('.sort-arrow').textContent='↕';});
+  th.classList.add('sorted');
+  th.querySelector('.sort-arrow').textContent = asc ? '↑' : '↓';
+
+  rows.sort((a,b)=>{
+    const av = a.cells[colIdx]?.textContent.trim().replace(/[$,k%]/g,'').replace('M','') || '';
+    const bv = b.cells[colIdx]?.textContent.trim().replace(/[$,k%]/g,'').replace('M','') || '';
+    const an = parseFloat(av), bn = parseFloat(bv);
+    if (!isNaN(an)&&!isNaN(bn)) return asc ? an-bn : bn-an;
+    return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+  });
+  rows.forEach(r=>tbody.appendChild(r));
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  updateOverview();
+  updateCampaigns();
+  updateRegionTable();
+  rebuildDailyChart();
+  rebuildRegionPie();
+  buildKeywordsTab();
+  buildSearchTermsTab();
+  buildEngagementTab();
+});
+</script>
+</body>
+</html>
